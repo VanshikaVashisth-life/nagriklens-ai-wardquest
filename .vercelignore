@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.venv/
+.env*
+backend/data/
+backend/tests/
+**/__pycache__/
+*.sqlite3
