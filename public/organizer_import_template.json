@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "source": "Organizer synthetic ward · replace with source label",
+  "areas": [
+    {
+      "id": "example-cell-01",
+      "code": "A1",
+      "name": "Example Block A",
+      "row": 0,
+      "col": 0,
+      "reportingAccess": 0.4,
+      "marketPressure": 0.7,
+      "assetRisk": 0.6,
+      "rainExposure": 0.8,
+      "fieldSignal": 0.5,
+      "osmCoverage": 0.85,
+      "groundTruth": "Blocked drain"
+    },
+    {
+      "id": "example-cell-02",
+      "code": "A2",
+      "name": "Example Block B",
+      "row": 0,
+      "col": 1,
+      "reportingAccess": 0.75,
+      "marketPressure": 0.3,
+      "assetRisk": 0.25,
+      "rainExposure": 0.2,
+      "fieldSignal": 0.2,
+      "osmCoverage": 0.9,
+      "groundTruth": null
+    }
+  ],
+  "reports": [
+    {
+      "id": "sample-report-001",
+      "areaId": "example-cell-01",
+      "category": "Blocked drain",
+      "text": "Water collecting near the example crossing after rain",
+      "daysAgo": 1,
+      "severity": 3,
+      "channel": "Sahaaya app",
+      "duplicateTruthGroup": null
+    }
+  ],
+  "missions": [],
+  "reviewed": {}
+}

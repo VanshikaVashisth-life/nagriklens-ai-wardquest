@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "source": "Synthetic pilot ward · NagrikLens demo",
+  "areas": [
+    { "id": "a1", "code": "A1", "name": "Avenue Road shops", "row": 0, "col": 0, "reportingAccess": 0.76, "marketPressure": 0.76, "assetRisk": 0.3, "rainExposure": 0.5, "fieldSignal": 0.45, "osmCoverage": 0.82, "groundTruth": null },
+    { "id": "a2", "code": "A2", "name": "Chickpet loading lane", "row": 0, "col": 1, "reportingAccess": 0.63, "marketPressure": 0.94, "assetRisk": 0.6, "rainExposure": 0.7, "fieldSignal": 0.79, "osmCoverage": 0.88, "groundTruth": "Solid waste" },
+    { "id": "a3", "code": "A3", "name": "KR Market backlane", "row": 0, "col": 2, "reportingAccess": 0.29, "marketPressure": 0.82, "assetRisk": 0.68, "rainExposure": 0.4, "fieldSignal": 0.71, "osmCoverage": 0.74, "groundTruth": "Solid waste" },
+    { "id": "a4", "code": "A4", "name": "Hudson Circle edge", "row": 0, "col": 3, "reportingAccess": 0.84, "marketPressure": 0.55, "assetRisk": 0.7, "rainExposure": 0.6, "fieldSignal": 0.22, "osmCoverage": 0.9, "groundTruth": null },
+    { "id": "b1", "code": "B1", "name": "Cottonpet drain crossing", "row": 1, "col": 0, "reportingAccess": 0.22, "marketPressure": 0.62, "assetRisk": 0.92, "rainExposure": 0.94, "fieldSignal": 0.84, "osmCoverage": 0.68, "groundTruth": "Blocked drain" },
+    { "id": "b2", "code": "B2", "name": "Kalasipalya bus stop", "row": 1, "col": 1, "reportingAccess": 0.18, "marketPressure": 0.74, "assetRisk": 0.78, "rainExposure": 0.9, "fieldSignal": 0.72, "osmCoverage": 0.65, "groundTruth": "Stagnant water" },
+    { "id": "b3", "code": "B3", "name": "Majestic east crossing", "row": 1, "col": 2, "reportingAccess": 0.65, "marketPressure": 0.85, "assetRisk": 0.88, "rainExposure": 0.35, "fieldSignal": 0.55, "osmCoverage": 0.91, "groundTruth": "Road damage" },
+    { "id": "b4", "code": "B4", "name": "Cottonpet west lane", "row": 1, "col": 3, "reportingAccess": 0.35, "marketPressure": 0.48, "assetRisk": 0.65, "rainExposure": 0.7, "fieldSignal": 0.2, "osmCoverage": 0.57, "groundTruth": null },
+    { "id": "c1", "code": "C1", "name": "Basavanagudi school gate", "row": 2, "col": 0, "reportingAccess": 0.8, "marketPressure": 0.42, "assetRisk": 0.75, "rainExposure": 0.55, "fieldSignal": 0.6, "osmCoverage": 0.91, "groundTruth": null },
+    { "id": "c2", "code": "C2", "name": "Wilson Garden south", "row": 2, "col": 1, "reportingAccess": 0.45, "marketPressure": 0.35, "assetRisk": 0.32, "rainExposure": 0.3, "fieldSignal": 0.25, "osmCoverage": 0.71, "groundTruth": null },
+    { "id": "c3", "code": "C3", "name": "Market Road east", "row": 2, "col": 2, "reportingAccess": 0.3, "marketPressure": 0.88, "assetRisk": 0.7, "rainExposure": 0.8, "fieldSignal": 0.65, "osmCoverage": 0.77, "groundTruth": null },
+    { "id": "c4", "code": "C4", "name": "Richmond south stop", "row": 2, "col": 3, "reportingAccess": 0.88, "marketPressure": 0.55, "assetRisk": 0.42, "rainExposure": 0.25, "fieldSignal": 0.2, "osmCoverage": 0.92, "groundTruth": null }
+  ],
+  "reports": [
+    { "id": "R-101", "areaId": "a2", "category": "Solid waste", "text": "Overflowing waste beside Chickpet market loading lane", "daysAgo": 1, "severity": 5, "channel": "Sahaaya app", "duplicateTruthGroup": "G-01" },
+    { "id": "R-102", "areaId": "a2", "category": "Solid waste", "text": "Garbage piled up near Chickpet loading lane", "daysAgo": 2, "severity": 4, "channel": "WhatsApp", "duplicateTruthGroup": "G-01" },
+    { "id": "R-103", "areaId": "a2", "category": "Solid waste", "text": "Waste not cleared at market loading area", "daysAgo": 4, "severity": 4, "channel": "Helpline", "duplicateTruthGroup": "G-01" },
+    { "id": "R-104", "areaId": "a1", "category": "Streetlight", "text": "Street light out near Avenue Road junction", "daysAgo": 3, "severity": 2, "channel": "Sahaaya app", "duplicateTruthGroup": null },
+    { "id": "R-105", "areaId": "a1", "category": "Solid waste", "text": "Missed waste pickup outside the shop row", "daysAgo": 5, "severity": 3, "channel": "WhatsApp", "duplicateTruthGroup": null },
+    { "id": "R-106", "areaId": "b1", "category": "Blocked drain", "text": "Drain overflowing after rain at Cottonpet crossing", "daysAgo": 1, "severity": 3, "channel": "Helpline", "duplicateTruthGroup": null },
+    { "id": "R-107", "areaId": "b3", "category": "Road damage", "text": "Broken road surface at Majestic east crossing", "daysAgo": 2, "severity": 4, "channel": "Sahaaya app", "duplicateTruthGroup": "G-02" },
+    { "id": "R-108", "areaId": "b3", "category": "Road damage", "text": "Pothole near east crossing by the bus stop", "daysAgo": 4, "severity": 3, "channel": "WhatsApp", "duplicateTruthGroup": "G-02" },
+    { "id": "R-109", "areaId": "c1", "category": "Road damage", "text": "Deep pothole near Basavanagudi school gate", "daysAgo": 1, "severity": 4, "channel": "Sahaaya app", "duplicateTruthGroup": "G-03" },
+    { "id": "R-110", "areaId": "c1", "category": "Road damage", "text": "Large pothole by school gate after rain", "daysAgo": 2, "severity": 3, "channel": "WhatsApp", "duplicateTruthGroup": "G-03" },
+    { "id": "R-111", "areaId": "a4", "category": "Streetlight", "text": "Streetlight flickering near Hudson Circle edge", "daysAgo": 3, "severity": 2, "channel": "Sahaaya app", "duplicateTruthGroup": null },
+    { "id": "R-112", "areaId": "c4", "category": "Road damage", "text": "Pothole near Richmond south bus shelter", "daysAgo": 4, "severity": 2, "channel": "Helpline", "duplicateTruthGroup": null },
+    { "id": "R-113", "areaId": "c2", "category": "Streetlight", "text": "Broken streetlight by Wilson Garden park gate", "daysAgo": 2, "severity": 2, "channel": "Sahaaya app", "duplicateTruthGroup": null },
+    { "id": "R-114", "areaId": "a1", "category": "Streetlight", "text": "Streetlight still out at Avenue Road junction", "daysAgo": 1, "severity": 2, "channel": "Sahaaya app", "duplicateTruthGroup": null }
+  ],
+  "missions": [
+    { "id": "WQ-014", "areaId": "a2", "missionType": "Sanitation Scout", "issueType": "Solid waste", "status": "verified", "outcome": "confirmed", "assignedTo": "Field Team 01", "createdLabel": "Yesterday", "note": "Overflowing bags confirmed beside the loading lane.", "priority": 91, "resolutionConfirmed": false, "resolutionNote": "", "pointsAwarded": 10, "badges": ["Sanitation Scout"] },
+    { "id": "WQ-015", "areaId": "a3", "missionType": "Blind Spot Inspection", "issueType": "Solid waste", "status": "in_progress", "outcome": null, "assignedTo": "Field Team 02", "createdLabel": "Today, 09:10", "note": "", "priority": 78, "resolutionConfirmed": false, "resolutionNote": "", "pointsAwarded": 0, "badges": [] }
+  ],
+  "reviewed": {}
+}
