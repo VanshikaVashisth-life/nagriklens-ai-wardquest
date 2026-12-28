@@ -368,6 +368,7 @@ h1, h2, h3, p { margin-top: 0; }
 .evaluation-banner p b { color: #65583d; font-weight: 600; }
 .scenario-import-actions { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .import-scenario-button { padding: 7px 9px; font-size: 8.5px; }
+.import-disabled-note { color: #8a7a57; font: 8px var(--mono); padding: 0 4px; }
 .schema-link { color: #797760; font: 8px var(--mono); display: inline-flex; align-items: center; gap: 3px; text-decoration: none; }
 .schema-link:hover { color: #46644a; text-decoration: underline; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }

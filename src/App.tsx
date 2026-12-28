@@ -35,8 +35,8 @@ import { evaluate, findDuplicateGroups, getEvidence, rankAreas, scoreAreas, type
 
 type Page = 'overview' | 'reports' | 'missions' | 'evaluation'
 type MapMode = 'volume' | 'need'
-type StoredState = { areas: Area[]; reports?: Report[]; missions: Mission[]; reviewed?: Record<string, boolean>; source?: string }
-type ScenarioResponse = StoredState & { reports: Report[]; reviewed: Record<string, boolean>; source: string; updatedAt?: string | null }
+type StoredState = { areas: Area[]; reports?: Report[]; missions: Mission[]; reviewed?: Record<string, boolean>; source?: string; allowScenarioAdmin?: boolean }
+type ScenarioResponse = StoredState & { reports: Report[]; reviewed: Record<string, boolean>; source: string; updatedAt?: string | null; allowScenarioAdmin?: boolean }
 type ApiStatus = 'connecting' | 'connected' | 'offline'
 type AnalysisResponse = {
   topK: number
@@ -49,7 +49,8 @@ type AnalysisResponse = {
 type ClassificationResult = { category: IssueType; confidence: number; alternatives: { category: IssueType; confidence: number }[]; model: string; trainingNote: string }
 
 const STORAGE_KEY = 'nagriklens-round2-demo-v1'
-const IMPORT_TOP_KEYS = new Set(['schemaVersion', 'source', 'areas', 'reports', 'missions', 'reviewed', 'updatedAt'])
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
+const IMPORT_TOP_KEYS = new Set(['schemaVersion', 'source', 'areas', 'reports', 'missions', 'reviewed', 'updatedAt', 'allowScenarioAdmin'])
 const IMPORT_AREA_KEYS = new Set(['id', 'code', 'name', 'row', 'col', 'reportingAccess', 'marketPressure', 'assetRisk', 'rainExposure', 'fieldSignal', 'osmCoverage', 'groundTruth', 'latitude', 'longitude'])
 const IMPORT_REPORT_KEYS = new Set(['id', 'areaId', 'category', 'text', 'daysAgo', 'severity', 'channel', 'duplicateTruthGroup', 'latitude', 'longitude'])
 const IMPORT_MISSION_KEYS = new Set(['id', 'areaId', 'missionType', 'issueType', 'status', 'outcome', 'assignedTo', 'createdLabel', 'note', 'priority', 'resolutionConfirmed', 'resolutionNote', 'pointsAwarded', 'badges'])
@@ -63,12 +64,14 @@ function assertAllowedKeys(rows: unknown[], allowed: Set<string>, section: strin
 }
 
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
   })
-  const payload = await response.json().catch(() => ({}))
+  const isJson = response.headers.get('content-type')?.includes('application/json') ?? false
+  const payload = isJson ? await response.json().catch(() => ({})) : {}
   if (!response.ok) throw new Error(payload.detail ?? `Request failed (${response.status})`)
+  if (!isJson) throw new Error('API did not return JSON. Check the Vercel API URL setting.')
   return payload as T
 }
 
@@ -129,6 +132,7 @@ function App() {
   const [missions, setMissions] = useState<Mission[]>(stored?.missions ?? INITIAL_MISSIONS)
   const [reviewed, setReviewed] = useState<Record<string, boolean>>(stored?.reviewed ?? {})
   const [scenarioSource, setScenarioSource] = useState(stored?.source ?? 'Synthetic pilot ward · NagrikLens demo')
+  const [scenarioAdminEnabled, setScenarioAdminEnabled] = useState(stored?.allowScenarioAdmin ?? true)
   const [apiStatus, setApiStatus] = useState<ApiStatus>('connecting')
   const [serverAnalysis, setServerAnalysis] = useState<AnalysisResponse | null>(null)
   const [page, setPage] = useState<Page>('overview')
@@ -163,6 +167,7 @@ function App() {
         setMissions(scenario.missions)
         setReviewed(scenario.reviewed ?? {})
         setScenarioSource(scenario.source)
+        setScenarioAdminEnabled(scenario.allowScenarioAdmin ?? true)
         setApiStatus('connected')
       })
       .catch(() => {
@@ -172,8 +177,8 @@ function App() {
   }, [])
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ areas, reports, missions, reviewed, source: scenarioSource }))
-  }, [areas, reports, missions, reviewed, scenarioSource])
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ areas, reports, missions, reviewed, source: scenarioSource, allowScenarioAdmin: scenarioAdminEnabled }))
+  }, [areas, reports, missions, reviewed, scenarioSource, scenarioAdminEnabled])
 
   useEffect(() => {
     let active = true
@@ -321,6 +326,7 @@ function App() {
     setMissions(scenario.missions)
     setReviewed(scenario.reviewed ?? {})
     setScenarioSource(scenario.source)
+    setScenarioAdminEnabled(scenario.allowScenarioAdmin ?? true)
   }
 
   async function resetDemo() {
@@ -334,6 +340,7 @@ function App() {
       setMissions(INITIAL_MISSIONS)
       setReviewed({})
       setScenarioSource('Synthetic pilot ward · browser fallback')
+      setScenarioAdminEnabled(true)
       setApiStatus('offline')
     }
     setMapMode('need')
@@ -449,7 +456,7 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="demo-status"><span /> {scenarioSource.toLowerCase().includes('synthetic') ? 'DEMO WARD' : 'IMPORTED SCENARIO'}</div>
-          <button className="reset-button" onClick={resetDemo}><RotateCcw size={14} /> Start demo over</button>
+          {scenarioAdminEnabled && <button className="reset-button" onClick={resetDemo}><RotateCcw size={14} /> Start demo over</button>}
           <div className="version-line">INCURSION 2027 <span>·</span> SC-4</div>
         </div>
       </aside>
@@ -488,7 +495,7 @@ function App() {
           )}
           {page === 'reports' && <ReportsPage areas={areas} groups={duplicateGroups} reviewed={reviewed} onMarkReviewed={markReviewed} onClassify={classifyIncomingReport} onAddReport={addIncomingReport} onCreateMission={openComposer} />}
           {page === 'missions' && <MissionsPage missions={missions} areas={areas} scored={scored} onStart={updateMissionStatus} onVerify={setVerificationMission} onResolve={setResolutionMission} onCreate={openComposer} />}
-          {page === 'evaluation' && <EvaluationPage areas={areas} reports={reports} missions={missions} scenarioSource={scenarioSource} apiStatus={apiStatus} serverAnalysis={serverAnalysis} onImportFile={importScenarioFile} />}
+          {page === 'evaluation' && <EvaluationPage areas={areas} reports={reports} missions={missions} scenarioSource={scenarioSource} apiStatus={apiStatus} serverAnalysis={serverAnalysis} canImport={scenarioAdminEnabled} onImportFile={importScenarioFile} />}
         </div>
       </main>
 
@@ -791,7 +798,7 @@ function MissionCard({ mission, area, score, onStart, onVerify, onResolve }: { m
   )
 }
 
-function EvaluationPage({ areas, reports, missions, scenarioSource, apiStatus, serverAnalysis, onImportFile }: { areas: Area[]; reports: Report[]; missions: Mission[]; scenarioSource: string; apiStatus: ApiStatus; serverAnalysis: AnalysisResponse | null; onImportFile: (file: File) => void | Promise<void> }) {
+function EvaluationPage({ areas, reports, missions, scenarioSource, apiStatus, serverAnalysis, canImport, onImportFile }: { areas: Area[]; reports: Report[]; missions: Mission[]; scenarioSource: string; apiStatus: ApiStatus; serverAnalysis: AnalysisResponse | null; canImport: boolean; onImportFile: (file: File) => void | Promise<void> }) {
   const [k, setK] = useState(5)
   const fileInput = useRef<HTMLInputElement>(null)
   const [remoteAnalysis, setRemoteAnalysis] = useState<AnalysisResponse | null>(null)
@@ -823,8 +830,7 @@ function EvaluationPage({ areas, reports, missions, scenarioSource, apiStatus, s
         <div className="eval-stamp"><ShieldCheck size={17} /> {scenarioSource.toUpperCase().includes('SYNTHETIC') ? 'SIMULATION ONLY' : 'IMPORTED SCENARIO'}</div>
         <p>{hasTruth ? `This demo includes ${metrics.truthCount} locations labelled with known issues.` : 'Issue labels are not mapped yet, so accuracy cannot be measured.'} A low report count is not proof of an issue. <b>{scenarioSource}</b></p>
         <div className="scenario-import-actions">
-          <input ref={fileInput} className="visually-hidden" type="file" accept="application/json,.json" onChange={(event) => { const file = event.target.files?.[0]; if (file) void onImportFile(file); event.target.value = '' }} />
-          <button className="button button-outline import-scenario-button" onClick={() => fileInput.current?.click()}><Upload size={14} /> Import canonical JSON</button>
+          {canImport ? <><input ref={fileInput} className="visually-hidden" type="file" accept="application/json,.json" onChange={(event) => { const file = event.target.files?.[0]; if (file) void onImportFile(file); event.target.value = '' }} /><button className="button button-outline import-scenario-button" onClick={() => fileInput.current?.click()}><Upload size={14} /> Import canonical JSON</button></> : <span className="import-disabled-note">Import disabled on public demo</span>}
           <a className="schema-link" href="/api/scenario/schema" target="_blank" rel="noreferrer">Schema <ArrowUpRight size={12} /></a>
           <a className="schema-link" href="/organizer_import_template.json" download>Template <Download size={12} /></a>
         </div>

@@ -48,7 +48,7 @@ export interface Mission {
   badges: string[]
 }
 
-import scenario from '../../shared/demo_scenario.json'
+import scenario from '../../backend/app/demo_scenario.json'
 
 export const DEMO_AREAS = scenario.areas as Area[]
 export const DEMO_REPORTS = scenario.reports as Report[]

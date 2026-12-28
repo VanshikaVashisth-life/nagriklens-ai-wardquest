@@ -6,6 +6,7 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Lock
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query
@@ -14,9 +15,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from .analysis import analyze_scenario
 from .classifier import classify_report
 
-ROOT = Path(__file__).resolve().parents[2]
-SEED_PATH = ROOT / "shared" / "demo_scenario.json"
-DB_PATH = Path(os.getenv("NAGRIKLENS_DB", ROOT / "backend" / "data" / "nagriklens.sqlite3"))
+APP_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = APP_DIR.parents[1]
+SEED_PATH = APP_DIR / "demo_scenario.json"
+DB_PATH = Path(os.getenv("NAGRIKLENS_DB", PROJECT_ROOT / "backend" / "data" / "nagriklens.sqlite3"))
 
 IssueType = Literal["Solid waste", "Blocked drain", "Road damage", "Stagnant water", "Streetlight"]
 MissionStatus = Literal["queued", "in_progress", "verified"]
@@ -28,9 +30,13 @@ app = FastAPI(
     version="0.1.0",
     description="Local prototype API for explainable civic inspection candidates and WardQuest verification.",
 )
+cors_origins = [origin.strip() for origin in os.getenv("CORS_ALLOW_ORIGINS", "").split(",") if origin.strip()]
+local_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+origin_regex = r"https://[A-Za-z0-9.-]+\.vercel\.app" if os.getenv("VERCEL") and not cors_origins else None
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=cors_origins or (local_origins if not os.getenv("VERCEL") else []),
+    allow_origin_regex=origin_regex,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["*"],
@@ -95,7 +101,46 @@ VALID_ISSUES = {"Solid waste", "Blocked drain", "Road damage", "Stagnant water",
 VALID_CHANNELS = {"Sahaaya app", "WhatsApp", "Helpline"}
 
 
-def connect() -> sqlite3.Connection:
+class PostgresConnection:
+    def __init__(self, connection: Any):
+        self.connection = connection
+
+    def execute(self, sql: str, params: tuple[Any, ...] = ()):
+        return self.connection.execute(sql.replace("?", "%s"), params)
+
+    def executescript(self, script: str) -> None:
+        for statement in script.split(";"):
+            if statement.strip():
+                self.execute(statement)
+
+    def commit(self) -> None:
+        self.connection.commit()
+
+    def rollback(self) -> None:
+        self.connection.rollback()
+
+    def close(self) -> None:
+        self.connection.close()
+
+
+def configured_database_url() -> str | None:
+    return os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or os.getenv("POSTGRES_PRISMA_URL") or os.getenv("POSTGRES_URL_NON_POOLING")
+
+
+def connect() -> Any:
+    database_url = configured_database_url()
+    if database_url:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        if database_url.startswith("postgres://"):
+            database_url = database_url.replace("postgres://", "postgresql://", 1)
+        if database_url.startswith("postgresql+psycopg://"):
+            database_url = database_url.replace("postgresql+psycopg://", "postgresql://", 1)
+        connection = psycopg.connect(database_url, row_factory=dict_row, connect_timeout=10)
+        return PostgresConnection(connection)
+    if os.getenv("VERCEL"):
+        raise RuntimeError("Set DATABASE_URL to a persistent PostgreSQL connection before deploying the API on Vercel; function-local SQLite is not durable.")
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(DB_PATH, timeout=10)
     db.row_factory = sqlite3.Row
@@ -121,7 +166,7 @@ def seed_payload() -> dict[str, Any]:
         return json.load(file)
 
 
-def migrate_missions(db: sqlite3.Connection) -> None:
+def migrate_missions(db: Any) -> None:
     rows = db.execute("SELECT id, area_id, payload FROM missions").fetchall()
     for row in rows:
         mission = json.loads(row["payload"])
@@ -185,7 +230,21 @@ def init_db() -> None:
             migrate_missions(db)
 
 
-def replace_scenario(db: sqlite3.Connection, scenario: dict[str, Any]) -> None:
+_database_ready = False
+_database_init_lock = Lock()
+
+
+def ensure_database_ready() -> None:
+    global _database_ready
+    if _database_ready:
+        return
+    with _database_init_lock:
+        if not _database_ready:
+            init_db()
+            _database_ready = True
+
+
+def replace_scenario(db: Any, scenario: dict[str, Any]) -> None:
     db.execute("DELETE FROM reports")
     db.execute("DELETE FROM missions")
     db.execute("DELETE FROM areas")
@@ -216,7 +275,7 @@ def replace_scenario(db: sqlite3.Connection, scenario: dict[str, Any]) -> None:
         )
 
 
-def current_scenario(db: sqlite3.Connection) -> dict[str, Any]:
+def current_scenario(db: Any) -> dict[str, Any]:
     areas = [json.loads(row["payload"]) for row in db.execute("SELECT payload FROM areas ORDER BY id")]
     reports = [json.loads(row["payload"]) for row in db.execute("SELECT payload FROM reports ORDER BY id")]
     missions = [json.loads(row["payload"]) for row in db.execute("SELECT payload FROM missions ORDER BY id DESC")]
@@ -230,7 +289,12 @@ def current_scenario(db: sqlite3.Connection) -> dict[str, Any]:
         "reports": reports,
         "missions": missions,
         "reviewed": reviewed,
+        "allowScenarioAdmin": scenario_admin_enabled(),
     }
+
+
+def scenario_admin_enabled() -> bool:
+    return not bool(os.getenv("VERCEL")) or os.getenv("ALLOW_SCENARIO_ADMIN", "0") == "1"
 
 
 def validate_scenario(scenario: OrganizerScenario) -> dict[str, Any]:
@@ -287,14 +351,20 @@ def validate_scenario(scenario: OrganizerScenario) -> dict[str, Any]:
 
 @app.on_event("startup")
 def startup() -> None:
-    init_db()
+    ensure_database_ready()
+
+
+@app.middleware("http")
+async def ensure_database_for_serverless(request, call_next):
+    ensure_database_ready()
+    return await call_next(request)
 
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
     with db_session() as db:
         db.execute("SELECT 1").fetchone()
-    return {"status": "ok", "database": "sqlite", "api": "nagriklens"}
+    return {"status": "ok", "database": "postgresql" if configured_database_url() else "sqlite", "api": "nagriklens"}
 
 
 @app.get("/api/scenario")
@@ -373,6 +443,8 @@ def scenario_schema() -> dict[str, Any]:
 
 @app.post("/api/scenario/reset")
 def reset_scenario() -> dict[str, Any]:
+    if not scenario_admin_enabled():
+        raise HTTPException(403, "Scenario reset is disabled on the public deployment")
     with db_session() as db:
         replace_scenario(db, seed_payload())
         return current_scenario(db)
@@ -380,6 +452,8 @@ def reset_scenario() -> dict[str, Any]:
 
 @app.post("/api/scenario/import")
 def import_scenario(scenario: OrganizerScenario) -> dict[str, Any]:
+    if not scenario_admin_enabled():
+        raise HTTPException(403, "Scenario import is disabled on the public deployment")
     payload = validate_scenario(scenario)
     area_ids = {area["id"] for area in payload["areas"]}
     mission_ids: set[str] = set()

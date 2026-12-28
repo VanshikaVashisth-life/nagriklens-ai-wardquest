@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 class PrototypeAnalysisTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with (ROOT / "shared" / "demo_scenario.json").open(encoding="utf-8") as file:
+        with (ROOT / "backend" / "app" / "demo_scenario.json").open(encoding="utf-8") as file:
             cls.scenario = json.load(file)
 
     def test_evidence_queue_beats_reports_only_on_seed_scenario(self):

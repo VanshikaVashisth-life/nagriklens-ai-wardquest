@@ -60,4 +60,21 @@ The organizer source file format has not been provided yet. Do not guess its col
 
 ## Storage
 
-FastAPI persists areas, reports, review state and missions in `backend/data/nagriklens.sqlite3`. The database is seeded from `shared/demo_scenario.json`; Reset demo restores that seed. SQLite keeps the prototype self-contained. The schema is intentionally small and can be migrated to PostgreSQL/PostGIS when the organizer data and deployment environment are known.
+FastAPI persists areas, reports, review state and missions in `backend/data/nagriklens.sqlite3` during local development. If `DATABASE_URL`, `POSTGRES_URL` or `POSTGRES_PRISMA_URL` is set, the API uses PostgreSQL instead. On Vercel, `DATABASE_URL` is required so function-local storage is never mistaken for durable data. The database is seeded from `backend/app/demo_scenario.json`; Reset demo restores that seed.
+
+## Vercel deployment
+
+Deploy this repository as **two Vercel projects** so the web UI stays static and the API runs on the Python runtime:
+
+1. **NagrikLens Web:** import the repository with Root Directory `.` and the Vite framework. Use `npm run build` and `dist`. Set `VITE_API_BASE_URL` to the API project's URL.
+2. **NagrikLens API:** import the same repository with Root Directory `backend`, FastAPI framework, Python 3.12. Attach a managed PostgreSQL database (for example Neon through the Vercel Marketplace) and set its pooled connection string as `DATABASE_URL`. `backend/vercel.json` includes the seed scenario in the function bundle.
+3. Deploy the API first, copy its public URL into the web project's `VITE_API_BASE_URL`, then deploy the web project. Set `CORS_ALLOW_ORIGINS` to specific web origins if using a custom domain; Vercel Preview origins are allowed by default.
+4. Keep `ALLOW_SCENARIO_ADMIN=0` for public production. Set it to `1` only in a protected Preview environment when importing/resetting organizer scenarios.
+
+The Vercel Postgres product is no longer available for new databases; use a Marketplace provider such as Neon, Supabase, Prisma Postgres or another PostgreSQL service. Store credentials in Vercel Environment Variables, not in this repository. The browser-visible `VITE_API_BASE_URL` is only an endpoint URL, not a secret.
+
+**Merge guidance:** do not merge the PR just to test a Preview. Vercel can build a Preview from the PR branch once Git integration is connected. Merge into `main` only when you want the changes on the production branch. Vercel treats a brand-new project's first deployment as Production, so check the selected branch and production-branch setting during project setup.
+
+This is a public hackathon prototype with no user authentication. Keep it on synthetic or organizer-approved non-identifiable data; do not treat the API as production municipal infrastructure.
+
+Vercel references: [FastAPI runtime](https://vercel.com/docs/frameworks/backend/fastapi), [Vite deployment](https://vercel.com/docs/frameworks/frontend/vite), [Marketplace PostgreSQL storage](https://vercel.com/docs/marketplace-storage), [Git deployments and Preview environments](https://vercel.com/docs/git).
