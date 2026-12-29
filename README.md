@@ -66,8 +66,8 @@ FastAPI persists areas, reports, review state and missions in `backend/data/nagr
 
 Deploy this repository as **two Vercel projects** so the web UI stays static and the API runs on the Python runtime:
 
-1. **NagrikLens Web:** import the repository with Root Directory `.` and the Vite framework. Use `npm run build` and `dist`. Set `VITE_API_BASE_URL` to the API project's URL.
-2. **NagrikLens API:** import the same repository with Root Directory `backend`, FastAPI framework, Python 3.12. Attach a managed PostgreSQL database (for example Neon through the Vercel Marketplace) and set its pooled connection string as `DATABASE_URL`. `backend/vercel.json` includes the seed scenario in the function bundle.
+1. **NagrikLens Web:** choose branch `round2-prototype`, Root Directory `.`, and the Vite framework. `vercel.json` sets `npm ci --include=dev`, `npm run build`, and `dist`. Set `VITE_API_BASE_URL` to the API project's URL. The current `main` branch only has bootstrap files until this PR is merged.
+2. **NagrikLens API:** choose branch `round2-prototype`, Root Directory `backend`, FastAPI framework, Python 3.12. Attach a managed PostgreSQL database (for example Neon through the Vercel Marketplace) and set its pooled connection string as `DATABASE_URL`. `backend/vercel.json` includes the seed scenario in the function bundle.
 3. Deploy the API first, copy its public URL into the web project's `VITE_API_BASE_URL`, then deploy the web project. Set `CORS_ALLOW_ORIGINS` to specific web origins if using a custom domain; Vercel Preview origins are allowed by default.
 4. Keep `ALLOW_SCENARIO_ADMIN=0` for public production. Set it to `1` only in a protected Preview environment when importing/resetting organizer scenarios.
 
